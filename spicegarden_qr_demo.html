@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpiceGarden — QR Ordering & Kitchen Tracking System</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #ea580c;
+      --primary-hover: #c2410c;
+      --success: #16a34a;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 60px; }
+    header {
+      background: #1e293b; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .header-inner { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      background: rgba(255,255,255,0.12); color: #e2e8f0; border: none; padding: 8px 14px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; position: relative; transition: 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .badge {
+      background: #ef4444; color: #fff; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px;
+      margin-left: 5px; font-weight: 700;
+    }
+    main { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2, .card h3 { margin-bottom: 10px; font-size: 1.05rem; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 9px 14px; border-radius: 8px;
+      font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: #15803d; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    input, select {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; width: 100%;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .flex-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .menu-item:last-child { border-bottom: none; }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+    .status-pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: #e2e8f0; color: #334155;
+    }
+    .status-placed { background: #fef3c7; color: #92400e; }
+    .status-preparing { background: #dbeafe; color: #1e40af; }
+    .status-ready { background: #dcfce7; color: #166534; }
+    .status-served { background: #f1f5f9; color: #475569; }
+    .timer-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px;
+      text-align: center; margin: 12px 0;
+    }
+    .timer-num { font-size: 2rem; font-weight: 800; color: #1d4ed8; font-variant-numeric: tabular-nums; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none;
+      align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; max-width: 420px; width: 100%; padding: 20px;
+      max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .ttt-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+    .ttt-cell {
+      height: 76px; font-size: 1.8rem; font-weight: 800; border: 2px solid var(--border);
+      background: #f8fafc; border-radius: 10px; cursor: pointer;
+    }
+    .ttt-cell:hover { background: #e2e8f0; }
+    #toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.88rem; font-weight: 600; display: none; z-index: 200;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">SpiceGarden QR System</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('customer', this)">Customer (QR)</button>
+      <button class="tab-btn" onclick="switchTab('manager', this)">Manager <span id="badge-manager" class="badge" style="display:none">0</span></button>
+      <button class="tab-btn" onclick="switchTab('kitchen', this)">Kitchen (KDS) <span id="badge-kitchen" class="badge" style="display:none">0</span></button>
+      <button class="tab-btn" onclick="switchTab('waiter', this)">Waiter <span id="badge-waiter" class="badge" style="display:none">0</span></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="view-customer" class="view active">
+    <div class="card row" style="flex-wrap:wrap;">
+      <div>
+        <strong>Select Your Table (QR Scan Simulation)</strong>
+        <div class="muted">Har table ka alag QR code hota hai</div>
+      </div>
+      <select id="tableSelect" style="width:140px;" onchange="renderCustomer()">
+        <option value="1">Table 1</option>
+        <option value="2">Table 2</option>
+        <option value="3">Table 3</option>
+        <option value="4">Table 4</option>
+        <option value="5">Table 5</option>
+      </select>
+    </div>
+    <div id="customer-active-order"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Menu</h2>
+        <div id="menu-list"></div>
+      </div>
+      <div class="card">
+        <h2>Your Cart</h2>
+        <div id="cart-list"></div>
+        <div id="cart-footer" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </section>
+  <section id="view-manager" class="view">
+    <div class="card">
+      <h2>Manager Dashboard</h2>
+      <p class="muted">Naye orders ko accept karein aur preparation time set karein. Customer ki screen par timer start ho jayega.</p>
+    </div>
+    <div id="manager-orders"></div>
+  </section>
+  <section id="view-kitchen" class="view">
+    <div class="card">
+      <h2>Kitchen Display System (KDS)</h2>
+      <p class="muted">Manager se approve hue orders yahan dikhte hain. Ready hone par mark karein.</p>
+    </div>
+    <div id="kitchen-orders"></div>
+  </section>
+  <section id="view-waiter" class="view">
+    <div class="card">
+      <h2>Waiter / Counter Panel</h2>
+      <p class="muted">Ready orders serve karein aur customers ki table requests (Water, Cutlery, etc.) handle karein.</p>
+    </div>
+    <h3 style="margin:12px 0 8px;">Ready to Serve Orders</h3>
+    <div id="waiter-orders"></div>
+    <h3 style="margin:18px 0 8px;">Table Service Requests</h3>
+    <div id="waiter-requests"></div>
+  </section>
+</main>
+<div id="game-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="row">
+      <h3>Tic-Tac-Toe (vs Bot)</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('game-modal')">Close</button>
+    </div>
+    <p id="ttt-status" class="muted" style="margin-top:6px;">Your turn (X)</p>
+    <div class="ttt-board" id="ttt-board"></div>
+    <button class="btn btn-sm" onclick="resetTTT()">Restart Game</button>
+  </div>
+</div>
+<div id="bill-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="row">
+      <h3>Table Bill & Payment</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('bill-modal')">Close</button>
+    </div>
+    <div id="bill-content" style="margin-top:12px;"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+  const MENU = [
+    { id: 1, name: "Paneer Butter Masala", price: 280, cat: "Main Course" },
+    { id: 2, name: "Dal Makhani", price: 240, cat: "Main Course" },
+    { id: 3, name: "Butter Naan (2 pcs)", price: 90, cat: "Breads" },
+    { id: 4, name: "Veg Dum Biryani", price: 260, cat: "Rice" },
+    { id: 5, name: "Crispy Chilli Potato", price: 180, cat: "Starters" },
+    { id: 6, name: "Cold Coffee", price: 120, cat: "Drinks" }
+  ];
+  let state = {
+    orders: JSON.parse(localStorage.getItem("sg_orders") || "[]"),
+    requests: JSON.parse(localStorage.getItem("sg_requests") || "[]"),
+    cart: {}
+  };
+  let activeBillOrderId = null;
+  function saveState() {
+    localStorage.setItem("sg_orders", JSON.stringify(state.orders));
+    localStorage.setItem("sg_requests", JSON.stringify(state.requests));
+    renderAll();
+  }
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => t.style.display = "none", 2600);
+  }
+  function switchTab(tab, btn) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("view-" + tab).classList.add("active");
+    if (btn) btn.classList.add("active");
+    renderAll();
+  }
+  function addToCart(id) { state.cart[id] = (state.cart[id] || 0) + 1; renderCustomer(); }
+  function changeQty(id, delta) {
+    state.cart[id] = (state.cart[id] || 0) + delta;
+    if (state.cart[id] <= 0) delete state.cart[id];
+    renderCustomer();
+  }
+  function placeOrder() {
+    const table = document.getElementById("tableSelect").value;
+    const items = Object.entries(state.cart).map(([id, qty]) => {
+      const m = MENU.find(x => x.id === Number(id));
+      return { id: m.id, name: m.name, price: m.price, qty };
+    });
+    if (!items.length) return;
+    const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+    const order = {
+      id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
+      table, items, subtotal, status: "placed",
+      prepMinutes: null, readyAt: null, paid: false, paymentMethod: null, createdAt: Date.now()
+    };
+    state.orders.unshift(order);
+    state.cart = {};
+    showToast(`Order placed for Table ${table}!`);
+    saveState();
+  }
+  function acceptOrder(id, mins) {
+    const o = state.orders.find(x => x.id === id);
+    if (!o) return;
+    o.status = "preparing"; o.prepMinutes = mins; o.readyAt = Date.now() + mins * 60 * 1000;
+    showToast(`Order ${id} sent to kitchen (${mins} min)`);
+    saveState();
+  }
+  function markReady(id) {
+    const o = state.orders.find(x => x.id === id);
+    if (!o) return;
+    o.status = "ready";
+    showToast(`Order ${id} is READY for Table ${o.table}!`);
+    saveState();
+  }
+  function markServed(id) {
+    const o = state.orders.find(x => x.id === id);
+    if (!o) return;
+    o.status = "served";
+    showToast(`Order ${id} marked as Served.`);
+    saveState();
+  }
+  function sendServiceRequest(label) {
+    const table = document.getElementById("tableSelect").value;
+    if (!label || !label.trim()) return;
+    state.requests.unshift({
+      id: Date.now(), table, text: label.trim(), done: false,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    });
+    const noteEl = document.getElementById("custom-req-input");
+    if (noteEl) noteEl.value = "";
+    showToast(`Request sent: ${label}`);
+    saveState();
+  }
+  function completeRequest(id) {
+    const r = state.requests.find(x => x.id === id);
+    if (r) r.done = true;
+    saveState();
+  }
+  function copyWifi() {
+    navigator.clipboard?.writeText("Foodie@2026");
+    showToast("Wi-Fi password copied: Foodie@2026");
+  }
+  function formatCountdown(readyAt) {
+    const diff = Math.max(0, Math.floor((readyAt - Date.now()) / 1000));
+    const m = String(Math.floor(diff / 60)).padStart(2, "0");
+    const s = String(diff % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+  function renderCustomer() {
+    const table = document.getElementById("tableSelect").value;
+    document.getElementById("menu-list").innerHTML = MENU.map(m => `
+      <div class="menu-item">
+        <div><strong>${m.name}</strong><div class="muted">${m.cat} • ₹${m.price}</div></div>
+        <button class="btn btn-sm" onclick="addToCart(${m.id})">+ Add</button>
+      </div>
+    `).join("");
+    const entries = Object.entries(state.cart);
+    if (!entries.length) {
+      document.getElementById("cart-list").innerHTML = `<p class="muted">Cart is empty.</p>`;
+      document.getElementById("cart-footer").innerHTML = "";
+    } else {
+      let total = 0;
+      document.getElementById("cart-list").innerHTML = entries.map(([id, qty]) => {
+        const m = MENU.find(x => x.id === Number(id));
+        total += m.price * qty;
+        return `
+          <div class="menu-item">
+            <div><strong>${m.name}</strong><div class="muted">₹${m.price} × ${qty} = ₹${m.price * qty}</div></div>
+            <div class="qty-ctrl">
+              <button class="btn btn-outline btn-sm" onclick="changeQty(${m.id}, -1)">-</button>
+              <span>${qty}</span>
+              <button class="btn btn-outline btn-sm" onclick="changeQty(${m.id}, 1)">+</button>
+            </div>
+          </div>`;
+      }).join("");
+      document.getElementById("cart-footer").innerHTML = `
+        <div class="row" style="margin-bottom:10px;"><strong>Subtotal</strong><strong>₹${total}</strong></div>
+        <button class="btn" style="width:100%;" onclick="placeOrder()">Place Order (Table ${table})</button>
+      `;
+    }
+    const active = state.orders.find(o => o.table === table);
+    const box = document.getElementById("customer-active-order");
+    if (!active) { box.innerHTML = ""; return; }
+    let statusText = "Waiting for Manager to accept & set timer...";
+    if (active.status === "preparing") statusText = "Chef is preparing your order";
+    if (active.status === "ready") statusText = "Your order is READY! Waiter is bringing it.";
+    if (active.status === "served") statusText = "Order served! Enjoy your meal.";
+    box.innerHTML = `
+      <div class="card" style="border-color:#fdba74; background:#fff7ed;">
+        <div class="row">
+          <h3>Live Order: ${active.id} (Table ${active.table})</h3>
+          <span class="status-pill status-${active.status}">${active.status.toUpperCase()}</span>
+        </div>
+        <p class="muted" style="margin-top:4px;">${statusText}</p>
+        ${active.status === "preparing" ? `
+          <div class="timer-box">
+            <div class="muted">Estimated Ready Time</div>
+            <div class="timer-num" data-ready="${active.readyAt}">${formatCountdown(active.readyAt)}</div>
+          </div>` : ""}
+        <div class="muted" style="margin:8px 0;">Items: ${active.items.map(i => `${i.name} (x${i.qty})`).join(", ")}</div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="card" style="margin:0;">
+            <strong>Free Wi-Fi</strong>
+            <div class="muted" style="margin:4px 0;">Network: <b>SpiceGarden_Guest</b><br>Pass: <b>Foodie@2026</b></div>
+            <button class="btn btn-outline btn-sm" onclick="copyWifi()">Copy Password</button>
+          </div>
+          <div class="card" style="margin:0;">
+            <strong>While You Wait</strong>
+            <div class="muted" style="margin:4px 0;">Order ready hone tak game khele!</div>
+            <button class="btn btn-sm" onclick="openGame()">Play Tic-Tac-Toe</button>
+          </div>
+        </div>
+        <div class="card" style="margin:12px 0 0;">
+          <strong>Need Something? (Quick Assistance)</strong>
+          <div class="flex-wrap" style="margin:8px 0;">
+            <button class="btn btn-outline btn-sm" onclick="sendServiceRequest('Water')">Water</button>
+            <button class="btn btn-outline btn-sm" onclick="sendServiceRequest('Extra Plates/Cutlery')">Cutlery</button>
+            <button class="btn btn-outline btn-sm" onclick="sendServiceRequest('Tissues')">Tissues</button>
+            <button class="btn btn-outline btn-sm" onclick="sendServiceRequest('Call Waiter')">Call Waiter</button>
+          </div>
+          <div class="row">
+            <input id="custom-req-input" placeholder="Kuch aur chahiye? (e.g. extra chutney)" />
+            <button class="btn btn-sm" onclick="sendServiceRequest(document.getElementById('custom-req-input').value)">Send</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px; flex-wrap:wrap;">
+          <span class="muted">${active.paid ? `Paid via <b>${active.paymentMethod}</b>` : `Payment Pending • ₹${active.subtotal}`}</span>
+          <button class="btn btn-success" onclick="openBill('${active.id}')">${active.paid ? "View / Share Receipt" : "Generate Bill & Pay"}</button>
+        </div>
+      </div>`;
+  }
+  function renderManager() {
+    const el = document.getElementById("manager-orders");
+    if (!state.orders.length) { el.innerHTML = `<div class="card muted">Abhi koi order nahi aaya hai.</div>`; return; }
+    el.innerHTML = state.orders.map(o => `
+      <div class="card">
+        <div class="row"><strong>${o.id} — Table ${o.table}</strong><span class="status-pill status-${o.status}">${o.status.toUpperCase()}</span></div>
+        <div class="muted" style="margin:6px 0;">${o.items.map(i => `${i.name} x${i.qty}`).join(", ")} • <b>₹${o.subtotal}</b> • ${o.paid ? `Paid (${o.paymentMethod})` : "Unpaid"}</div>
+        ${o.status === "placed" ? `
+          <div class="flex-wrap" style="margin-top:10px; align-items:center;">
+            <span class="muted">Set Prep Time:</span>
+            <button class="btn btn-sm" onclick="acceptOrder('${o.id}', 10)">10 min</button>
+            <button class="btn btn-sm" onclick="acceptOrder('${o.id}', 15)">15 min</button>
+            <button class="btn btn-sm" onclick="acceptOrder('${o.id}', 20)">20 min</button>
+            <button class="btn btn-sm" onclick="acceptOrder('${o.id}', 30)">30 min</button>
+          </div>` : ""}
+      </div>`).join("");
+  }
+  function renderKitchen() {
+    const list = state.orders.filter(o => o.status === "preparing");
+    const el = document.getElementById("kitchen-orders");
+    if (!list.length) { el.innerHTML = `<div class="card muted">Kitchen mein abhi koi active order nahi hai.</div>`; return; }
+    el.innerHTML = list.map(o => `
+      <div class="card">
+        <div class="row"><strong>${o.id} — Table ${o.table}</strong><span class="timer-num" style="font-size:1.3rem;" data-ready="${o.readyAt}">${formatCountdown(o.readyAt)}</span></div>
+        <div style="margin:8px 0;">${o.items.map(i => `<div>• ${i.name} <b>× ${i.qty}</b></div>`).join("")}</div>
+        <button class="btn btn-success" onclick="markReady('${o.id}')">Mark Order Ready</button>
+      </div>`).join("");
+  }
+  function renderWaiter() {
+    const ready = state.orders.filter(o => o.status === "ready");
+    document.getElementById("waiter-orders").innerHTML = ready.length
+      ? ready.map(o => `<div class="card row"><div><strong>${o.id} — Table ${o.table}</strong><div class="muted">${o.items.map(i => `${i.name} x${i.qty}`).join(", ")}</div></div><button class="btn btn-success btn-sm" onclick="markServed('${o.id}')">Mark Served</button></div>`).join("")
+      : `<div class="card muted">Koi ready order pending nahi hai.</div>`;
+    const reqs = state.requests.filter(r => !r.done);
+    document.getElementById("waiter-requests").innerHTML = reqs.length
+      ? reqs.map(r => `<div class="card row"><div><strong>Table ${r.table}: ${r.text}</strong><div class="muted">${r.time}</div></div><button class="btn btn-outline btn-sm" onclick="completeRequest(${r.id})">Mark Done</button></div>`).join("")
+      : `<div class="card muted">Koi table service request nahi hai.</div>`;
+  }
+  function updateBadges() {
+    const m = state.orders.filter(o => o.status === "placed").length;
+    const k = state.orders.filter(o => o.status === "preparing").length;
+    const w = state.orders.filter(o => o.status === "ready").length + state.requests.filter(r => !r.done).length;
+    [["badge-manager", m], ["badge-kitchen", k], ["badge-waiter", w]].forEach(([id, count]) => {
+      const b = document.getElementById(id);
+      b.textContent = count; b.style.display = count > 0 ? "inline-block" : "none";
+    });
+  }
+  function renderAll() { renderCustomer(); renderManager(); renderKitchen(); renderWaiter(); updateBadges(); }
+  setInterval(() => {
+    document.querySelectorAll("[data-ready]").forEach(el => {
+      el.textContent = formatCountdown(Number(el.getAttribute("data-ready")));
+    });
+  }, 1000);
+  function openBill(orderId) { activeBillOrderId = orderId; renderBillModal(); document.getElementById("bill-modal").classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  function payBill(method) {
+    const o = state.orders.find(x => x.id === activeBillOrderId);
+    if (!o) return;
+    o.paid = true; o.paymentMethod = method;
+    showToast(`Bill paid via ${method}!`); saveState(); renderBillModal();
+  }
+  function shareReceipt(channel) {
+    const o = state.orders.find(x => x.id === activeBillOrderId);
+    const val = document.getElementById("receipt-contact")?.value.trim();
+    if (!val) { showToast(`Please enter ${channel === "wa" ? "WhatsApp number" : "Gmail ID"}`); return; }
+    const gst = Math.round(o.subtotal * 0.05); const total = o.subtotal + gst;
+    const text = `SpiceGarden Receipt (${o.id} - Table ${o.table})\n${o.items.map(i => `${i.name} x${i.qty}: ₹${i.price * i.qty}`).join("\n")}\nSubtotal: ₹${o.subtotal}\nGST (5%): ₹${gst}\nTotal: ₹${total}\nPaid via: ${o.paymentMethod}`;
+    if (channel === "wa") window.open(`https://wa.me/${val.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`, "_blank");
+    else window.open(`mailto:${val}?subject=${encodeURIComponent("SpiceGarden Bill " + o.id)}&body=${encodeURIComponent(text)}`, "_blank");
+  }
+  function renderBillModal() {
+    const o = state.orders.find(x => x.id === activeBillOrderId);
+    if (!o) return;
+    const gst = Math.round(o.subtotal * 0.05); const total = o.subtotal + gst;
+    document.getElementById("bill-content").innerHTML = `
+      <div class="muted">Order: <b>${o.id}</b> • Table <b>${o.table}</b></div>
+      <div style="margin:10px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:8px 0;">
+        ${o.items.map(i => `<div class="row"><span>${i.name} x${i.qty}</span><span>₹${i.price * i.qty}</span></div>`).join("")}
+        <div class="row muted" style="margin-top:6px;"><span>GST (5%)</span><span>₹${gst}</span></div>
+        <div class="row" style="margin-top:6px;"><strong>Grand Total</strong><strong>₹${total}</strong></div>
+      </div>
+      ${!o.paid ? `
+        <p style="margin-bottom:8px; font-weight:600;">Choose Payment Method:</p>
+        <div class="flex-wrap">
+          <button class="btn" onclick="payBill('Cash')">Cash</button>
+          <button class="btn" onclick="payBill('GPay (UPI)')">GPay (UPI)</button>
+          <button class="btn btn-outline" onclick="payBill('Others')">Others</button>
+        </div>
+      ` : `
+        <div style="background:#dcfce7; color:#166534; padding:10px; border-radius:8px; margin-bottom:12px;">Paid via <b>${o.paymentMethod}</b></div>
+        <p class="muted" style="margin-bottom:6px;">Send receipt to WhatsApp or Gmail:</p>
+        <input id="receipt-contact" placeholder="Enter WhatsApp no. (91...) or Gmail ID" style="margin-bottom:8px;" />
+        <div class="flex-wrap">
+          <button class="btn btn-success btn-sm" onclick="shareReceipt('wa')">Send on WhatsApp</button>
+          <button class="btn btn-sm" onclick="shareReceipt('mail')">Send on Gmail</button>
+        </div>
+      `}
+    `;
+  }
+  let ttt = Array(9).fill(""); let tttOver = false;
+  function openGame() { resetTTT(); document.getElementById("game-modal").classList.add("open"); }
+  function resetTTT() { ttt = Array(9).fill(""); tttOver = false; document.getElementById("ttt-status").textContent = "Your turn (X)"; renderTTT(); }
+  function renderTTT() { document.getElementById("ttt-board").innerHTML = ttt.map((v, i) => `<button class="ttt-cell" onclick="playTTT(${i})">${v}</button>`).join(""); }
+  function checkWin(p) { return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(c => c.every(i => ttt[i] === p)); }
+  function playTTT(i) {
+    if (tttOver || ttt[i]) return;
+    ttt[i] = "X";
+    if (checkWin("X")) { tttOver = true; document.getElementById("ttt-status").textContent = "You Win!"; renderTTT(); return; }
+    const empty = ttt.map((v, idx) => v ? null : idx).filter(v => v !== null);
+    if (!empty.length) { tttOver = true; document.getElementById("ttt-status").textContent = "Draw!"; renderTTT(); return; }
+    ttt[empty[Math.floor(Math.random() * empty.length)]] = "O";
+    if (checkWin("O")) { tttOver = true; document.getElementById("ttt-status").textContent = "Bot Wins! Try again."; }
+    renderTTT();
+  }
+  renderAll();
+</script>
+</body>
+</html>
